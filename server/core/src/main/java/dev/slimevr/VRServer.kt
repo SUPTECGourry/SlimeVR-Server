@@ -133,6 +133,11 @@ class VRServer @JvmOverloads constructor(
 
 	val serverGuards = ServerGuards()
 
+	val trackerSetManager = TrackerSetManager(configManager, ::allTrackers) {
+		updateSkeletonModel()
+		refreshTrackersDriftCompensationEnabled()
+	}
+
 	init {
 		deviceManager = DeviceManager(this)
 		serialHandler = serialHandlerProvider(this)
@@ -233,6 +238,7 @@ class VRServer @JvmOverloads constructor(
 			updateSkeletonModel()
 			refreshTrackersDriftCompensationEnabled()
 			configManager.vrConfig.writeTrackerConfig(tracker)
+			tracker?.let { trackerSetManager.trackerUpdated(it) }
 			configManager.saveConfig()
 		}
 	}
@@ -297,6 +303,7 @@ class VRServer @JvmOverloads constructor(
 		configManager.vrConfig.readTrackerConfig(tracker)
 		queueTask {
 			trackers.add(tracker)
+			trackerSetManager.trackerAdded(tracker)
 			trackerAdded(tracker)
 			for (tc in newTrackersConsumers) {
 				tc.accept(tracker)
@@ -474,6 +481,9 @@ class VRServer @JvmOverloads constructor(
 
 	fun trackerStatusChanged(tracker: Tracker, oldStatus: TrackerStatus, newStatus: TrackerStatus) {
 		trackerStatusListeners.forEach { it.onTrackerStatusChanged(tracker, oldStatus, newStatus) }
+		if (oldStatus == TrackerStatus.DISCONNECTED || newStatus == TrackerStatus.DISCONNECTED) {
+			queueTask { trackerSetManager.trackerConnectionChanged(tracker) }
+		}
 	}
 
 	fun addTrackerStatusListener(listener: TrackerStatusListener) {

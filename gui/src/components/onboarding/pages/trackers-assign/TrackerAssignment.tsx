@@ -31,6 +31,7 @@ import { TrackerSelectionMenu } from './TrackerSelectionMenu';
 import { defaultConfig, useConfig } from '@/hooks/config';
 import { playTapSetupSound } from '@/sounds/sounds';
 import { useBreakpoint } from '@/hooks/breakpoint';
+import { TrackerSetSwitcher } from '@/components/tracker-sets/TrackerSetSwitcher';
 import { TrackerAssignOptions } from './TrackerAssignOptions';
 import { useAtomValue } from 'jotai';
 import {
@@ -305,6 +306,7 @@ export function TrackersAssignPage() {
                 trackers: trackers.length,
               })}
             </Typography>
+            {state.alonePage && <TrackerSetSwitcher />}
             <TipBox className="xs:p-4 w-full">
               {l10n.getString('tips-find_tracker')}
             </TipBox>

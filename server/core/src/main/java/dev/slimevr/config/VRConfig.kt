@@ -52,6 +52,8 @@ class VRConfig {
 	@JsonSerialize(keyUsing = StdKeySerializers.StringKeySerializer::class)
 	private val bridges: MutableMap<String, BridgeConfig> = HashMap()
 
+	val trackerSets: TrackerSetsConfig = TrackerSetsConfig()
+
 	val knownDevices: MutableSet<String> = mutableSetOf()
 
 	val overlay: OverlayConfig = OverlayConfig()
@@ -96,6 +98,11 @@ class VRConfig {
 	fun getBridges(): Map<String, BridgeConfig> = bridges
 
 	fun hasTrackerByName(name: String): Boolean = trackers.containsKey(name)
+
+	/**
+	 * Works for trackers that haven't connected yet, unlike [getTracker]
+	 */
+	fun getTrackerByName(name: String): TrackerConfig = trackers.getOrPut(name) { TrackerConfig() }
 
 	fun getTracker(tracker: Tracker): TrackerConfig {
 		var config = trackers[tracker.name]

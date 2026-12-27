@@ -28,6 +28,7 @@ class WebSocketVRBridge(
 	private val internalTrackers: MutableList<Tracker> = FastList(computedTrackers.size)
 	private val newHMDData = AtomicBoolean(false)
 	private val mapper = ObjectMapper()
+	private val trackerSetsHandler = TrackerSetsWebsocketHandler(server) { connections }
 	private val internalHMDTracker = Tracker(
 		null,
 		0,
@@ -130,6 +131,11 @@ class WebSocketVRBridge(
 
 					"action" -> {
 						parseAction(json, conn)
+						return
+					}
+
+					TrackerSetsWebsocketHandler.MESSAGE_TYPE -> {
+						trackerSetsHandler.onMessage(conn, json)
 						return
 					}
 

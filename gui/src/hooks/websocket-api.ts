@@ -26,6 +26,19 @@ export interface WebSocketApi {
   sendDataFeedPacket: (type: DataFeedMessage, data: DataFeedPacketType) => void;
   usePubSubPacket: <T>(type: PubSubUnion, callback: (packet: T) => void) => void;
   sendPubSubPacket: (type: PubSubUnion, data: PubSubPacketType) => void;
+  /**
+   * Listen to the JSON text frames of the given `type`, for features that are not
+   * part of the SolarXR protocol
+   */
+  useJSONPacket: <T extends JSONPacket>(
+    type: T['type'],
+    callback: (packet: T) => void
+  ) => void;
+  sendJSONPacket: (data: JSONPacket) => void;
+}
+
+export interface JSONPacket {
+  type: string;
 }
 
 export const WebSocketApiContext = createContext<WebSocketApi>(undefined as never);
@@ -41,6 +54,7 @@ export function useProvideWebsocketApi(): WebSocketApi {
   const rpclistenerRef = useRef<EventTarget>(new EventTarget());
   const pubsublistenerRef = useRef<EventTarget>(new EventTarget());
   const datafeedlistenerRef = useRef<EventTarget>(new EventTarget());
+  const jsonlistenerRef = useRef<EventTarget>(new EventTarget());
   const [isFirstConnection, setFirstConnection] = useState(true);
   const [timedOut, setTimedOut] = useState(false);
   const [isConnected, setConnected] = useState(false);
@@ -68,7 +82,24 @@ export function useProvideWebsocketApi(): WebSocketApi {
     rpcPacketCounterRef.current = 0;
   };
 
-  const onMessage = async (event: { data: Blob }) => {
+  const onJSONMessage = (data: string) => {
+    let packet: Partial<JSONPacket> | null;
+    try {
+      packet = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (typeof packet?.type !== 'string') return;
+    jsonlistenerRef.current.dispatchEvent(
+      new CustomEvent(packet.type, { detail: packet })
+    );
+  };
+
+  const onMessage = async (event: { data: Blob | string }) => {
+    if (typeof event.data === 'string') {
+      onJSONMessage(event.data);
+      return;
+    }
     if (!event.data.arrayBuffer) return;
     const buffer = await event.data.arrayBuffer();
 
@@ -154,6 +185,11 @@ export function useProvideWebsocketApi(): WebSocketApi {
     webSocketRef.current.send(fbb.asUint8Array());
   };
 
+  const sendJSONPacket = (data: JSONPacket): void => {
+    if (webSocketRef?.current?.readyState !== WebSocket.OPEN) return;
+    webSocketRef.current.send(JSON.stringify(data));
+  };
+
   const connect = () => {
     webSocketRef.current = new WebSocket(`ws://${targetIp}:${targetPort}`);
 
@@ -233,9 +269,24 @@ export function useProvideWebsocketApi(): WebSocketApi {
         };
       }, [callback, type]);
     },
+    useJSONPacket: <T extends JSONPacket>(
+      type: T['type'],
+      callback: (packet: T) => void
+    ) => {
+      useEffect(() => {
+        const onEvent = (event: CustomEventInit) => {
+          callback(event.detail);
+        };
+        jsonlistenerRef.current.addEventListener(type, onEvent);
+        return () => {
+          jsonlistenerRef.current.removeEventListener(type, onEvent);
+        };
+      }, [callback, type]);
+    },
     sendRPCPacket,
     sendDataFeedPacket,
     sendPubSubPacket,
+    sendJSONPacket,
   };
 }
 

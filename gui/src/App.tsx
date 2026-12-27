@@ -58,6 +58,7 @@ import { QuizRuntimeQuestion } from './components/onboarding/pages/quiz/RuntimeQ
 import { QuizMocapPosQuestion } from './components/onboarding/pages/quiz/MocapPreferencesQuestions';
 import { ElectronContextC, provideElectron } from './hooks/electron';
 import { AppLocalizationProvider } from './i18n/config';
+import { useTrackerSetsSync } from './hooks/tracker-sets';
 import { openUrl } from './hooks/crossplatform';
 import { UdevRulesModal } from './components/onboarding/UdevRulesModal';
 
@@ -71,6 +72,7 @@ const SentryRoutes = withSentryReactRouterV6Routing(Routes);
 function Layout() {
   const { isMobile } = useBreakpoint('mobile');
   useDiscordPresence();
+  useTrackerSetsSync();
 
   return (
     <>

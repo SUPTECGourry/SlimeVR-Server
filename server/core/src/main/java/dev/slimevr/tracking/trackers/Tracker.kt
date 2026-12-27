@@ -277,6 +277,7 @@ class Tracker @JvmOverloads constructor(
 	fun saveMountingResetOrientation(quat: Quaternion?) {
 		val configManager = VRServer.instance.configManager
 		configManager.vrConfig.getTracker(this).mountingResetOrientation = quat?.toObject()
+		VRServer.instance.trackerSetManager.mountingResetSaved(this)
 		configManager.saveConfig()
 	}
 

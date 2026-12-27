@@ -1426,6 +1426,56 @@ home-no_trackers = No trackers detected or assigned
 home-settings = Home Page Settings
 home-settings-close = Close
 
+## Tracker sets
+tracker_sets-title = Tracker sets
+tracker_sets-intro = Own more than one set of trackers? Save each one as a set, then swap with one click while the other charges.
+tracker_sets-new = New set
+tracker_sets-manage = Manage sets
+# $name (String) - Name of the tracker set
+# $connected (Number) - Trackers of the set that are turned on
+# $total (Number) - Trackers in the set
+tracker_sets-set-label = { $name }, { $connected } of { $total } trackers on
+# $connected (Number) - Trackers of the set that are turned on
+# $total (Number) - Trackers in the set
+tracker_sets-set-count = { $connected }/{ $total } on
+tracker_sets-set-in_use = In use
+# $name (String) - Name of the tracker set
+tracker_sets-swapped = Switched to { $name }. Put its trackers on, then do a full reset.
+tracker_sets-swapped-dismiss = Dismiss
+# $letter (String) - Letter of the alphabet, starting at A
+tracker_sets-default_name = Set { $letter }
+tracker_sets-name = Name
+tracker_sets-name-required = Enter a name
+# $max (Number) - Maximum amount of characters
+tracker_sets-name-too_long = Use { $max } characters or fewer
+tracker_sets-cancel = Cancel
+tracker_sets-close = Close
+tracker_sets-create-title = New tracker set
+tracker_sets-create-confirm = Create set
+tracker_sets-create-capture = Use the trackers that are on and assigned now
+# $count (Number) - Trackers that will be saved in the set
+tracker_sets-create-capture-description = { $count ->
+    [0] No assigned trackers are on right now.
+    [one] Saves 1 tracker with its current assignment and mounting.
+   *[other] Saves { $count } trackers with their current assignments and mounting.
+}
+# $count (Number) - Trackers that will leave another set
+# $sets (String) - Names of the sets they are in now
+tracker_sets-create-capture-moves = { $count ->
+    [one] 1 of them will move out of { $sets }.
+   *[other] { $count } of them will move out of { $sets }.
+}
+tracker_sets-create-empty = Start empty
+tracker_sets-create-empty-description = Unassigns all trackers, so you can assign the ones for this set next. Your other sets keep their assignments.
+tracker_sets-manage-title = Manage tracker sets
+tracker_sets-manage-rename = Rename
+tracker_sets-manage-delete = Delete
+# $name (String) - Name of the tracker set
+tracker_sets-manage-delete-title = Delete { $name }?
+tracker_sets-manage-delete-active = Your trackers stay assigned as they are now, but you can't swap back to this set.
+tracker_sets-manage-delete-inactive = The assignments saved in this set will be lost.
+tracker_sets-manage-delete-confirm = Delete set
+
 ## Trackers Still On notification
 trackers_still_on-modal-title = Trackers still on
 trackers_still_on-modal-description =
