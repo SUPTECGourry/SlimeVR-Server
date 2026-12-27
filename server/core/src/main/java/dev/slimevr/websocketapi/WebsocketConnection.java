@@ -14,6 +14,7 @@ public class WebsocketConnection implements GenericConnection {
 	public final ConnectionContext context;
 	public final WebSocket conn;
 	public UUID id;
+	public volatile boolean trackerSetsSubscribed = false;
 
 	public WebsocketConnection(WebSocket conn) {
 		this.context = new ConnectionContext();
@@ -31,6 +32,16 @@ public class WebsocketConnection implements GenericConnection {
 		if (this.conn.isOpen()) {
 			try {
 				this.conn.send(bytes.slice());
+			} catch (WebsocketNotConnectedException ignored) {
+				// Race condition if it closes between our check and sending
+			}
+		}
+	}
+
+	public void send(String message) {
+		if (this.conn.isOpen()) {
+			try {
+				this.conn.send(message);
 			} catch (WebsocketNotConnectedException ignored) {
 				// Race condition if it closes between our check and sending
 			}
