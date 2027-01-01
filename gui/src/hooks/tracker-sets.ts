@@ -26,12 +26,15 @@ export interface TrackerSetEntry {
 export interface TrackerSet {
   id: string;
   name: string;
+  /** SteamVR sees the trackers as turned off while this set is active */
+  hiddenFromSteamVR: boolean;
   trackers: TrackerSetEntry[];
 }
 
 export interface TrackerSetsState {
   type: typeof PACKET_TYPE;
   activeSetId: string | null;
+  steamVRSupported: boolean;
   sets: TrackerSet[];
   /** Trackers that are on and assigned, but not in any set */
   ungrouped: TrackerSetEntry[];
@@ -42,6 +45,7 @@ type TrackerSetsAction =
   | { action: 'create'; name: string; capture: boolean }
   | { action: 'activate'; id: string }
   | { action: 'rename'; id: string; name: string }
+  | { action: 'set_hidden_from_steamvr'; id: string; hidden: boolean }
   | { action: 'delete'; id: string };
 
 /** Null until the server answers. It stays null if the server doesn't support sets */
@@ -151,6 +155,8 @@ export function useTrackerSets() {
       send({ action: 'create', name, capture }),
     activateSet: (id: string) => send({ action: 'activate', id }),
     renameSet: (id: string, name: string) => send({ action: 'rename', id, name }),
+    setHiddenFromSteamVR: (id: string, hidden: boolean) =>
+      send({ action: 'set_hidden_from_steamvr', id, hidden }),
     deleteSet: (id: string) => send({ action: 'delete', id }),
   };
 }

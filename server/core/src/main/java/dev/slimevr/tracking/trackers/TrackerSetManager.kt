@@ -34,6 +34,12 @@ class TrackerSetManager(
 		get() = config.activeSetId?.let { getSet(it) }
 
 	/**
+	 * Whether SteamVR should see SlimeVR's trackers as turned off
+	 */
+	val isHiddenFromSteamVR: Boolean
+		get() = activeSet?.hiddenFromSteamVR == true
+
+	/**
 	 * Connected and assigned trackers which aren't in any set
 	 */
 	val ungroupedTrackers: List<Tracker>
@@ -101,6 +107,21 @@ class TrackerSetManager(
 		if (set.name == validName) return false
 
 		set.name = validName
+		saveAndNotify()
+		return true
+	}
+
+	/**
+	 * Sets whether SteamVR sees the trackers as turned off while this set is active,
+	 * even if they're on, like when they are charging
+	 */
+	@VRServerThread
+	fun setHiddenFromSteamVR(id: String, hidden: Boolean): Boolean {
+		val set = getSet(id) ?: return false
+		if (set.hiddenFromSteamVR == hidden) return false
+
+		set.hiddenFromSteamVR = hidden
+		LogManager.info("[TrackerSetManager] Set \"${set.name}\" is now ${if (hidden) "hidden from" else "shown in"} SteamVR")
 		saveAndNotify()
 		return true
 	}

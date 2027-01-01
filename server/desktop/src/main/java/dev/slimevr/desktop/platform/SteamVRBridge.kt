@@ -142,6 +142,8 @@ abstract class SteamVRBridge(
 		return false
 	}
 
+	override fun shouldHideSharedTrackers(): Boolean = server.trackerSetManager.isHiddenFromSteamVR
+
 	override fun updateShareSettingsAutomatically(): Boolean {
 		// Return false if automatic trackers is disabled or if tracking is paused
 		if (!config.automaticSharedTrackersToggling || server.getPauseTracking()) return false

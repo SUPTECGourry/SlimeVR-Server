@@ -252,4 +252,31 @@ class TrackerSetTests {
 		assertTrue(loaded.trackerSets.sets.isEmpty())
 		assertNull(loaded.trackerSets.activeSetId)
 	}
+
+	@Test
+	fun hidingFromSteamVRFollowsTheActiveSet() {
+		assertFalse(manager.isHiddenFromSteamVR)
+		val a1 = mkTracker("a1", chest)
+		val setA = manager.createSet("A", true)!!
+		val setB = manager.createSet("B", false)!!
+
+		assertTrue(manager.setHiddenFromSteamVR(setA.id, true))
+		assertFalse(manager.setHiddenFromSteamVR(setA.id, true))
+		assertFalse(manager.setHiddenFromSteamVR("missing", true))
+		assertFalse(manager.isHiddenFromSteamVR)
+
+		manager.activateSet(setA.id)
+		assertTrue(manager.isHiddenFromSteamVR)
+		assertEquals(chest, a1.trackerPosition)
+		manager.activateSet(setB.id)
+		assertFalse(manager.isHiddenFromSteamVR)
+		manager.activateSet(setA.id)
+
+		val reloaded = TrackerSetManager(loadConfig(), { emptyList() }) {}
+		assertTrue(reloaded.isHiddenFromSteamVR)
+		assertEquals(listOf(true, false), reloaded.sets.map { it.hiddenFromSteamVR })
+
+		manager.deleteSet(setA.id)
+		assertFalse(manager.isHiddenFromSteamVR)
+	}
 }

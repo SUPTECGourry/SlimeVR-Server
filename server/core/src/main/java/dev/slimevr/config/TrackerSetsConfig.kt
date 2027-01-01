@@ -27,6 +27,12 @@ class TrackerSetConfig {
 	var name: String = ""
 
 	/**
+	 * Report SlimeVR's trackers as turned off to SteamVR while this set is active
+	 */
+	@Volatile
+	var hiddenFromSteamVR: Boolean = false
+
+	/**
 	 * Assignments of this set by unique tracker name, see [VRConfig.getTrackers]
 	 */
 	val trackers: MutableMap<String, TrackerSetEntry> = ConcurrentHashMap()

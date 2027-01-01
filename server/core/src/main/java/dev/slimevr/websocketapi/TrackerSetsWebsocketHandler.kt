@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import dev.slimevr.VRServer
+import dev.slimevr.bridge.ISteamVRBridge
 import dev.slimevr.tracking.trackers.Tracker
 import dev.slimevr.tracking.trackers.TrackerPosition
 import io.eiren.util.logging.LogManager
@@ -48,6 +49,10 @@ class TrackerSetsWebsocketHandler(
 				{ manager.renameSet(id, name) }
 			}
 
+			"set_hidden_from_steamvr" -> {
+				{ manager.setHiddenFromSteamVR(id, json.path("hidden").asBoolean(false)) }
+			}
+
 			"delete" -> {
 				{ manager.deleteSet(id) }
 			}
@@ -78,6 +83,7 @@ class TrackerSetsWebsocketHandler(
 		val message = mapper.createObjectNode()
 		message.put("type", MESSAGE_TYPE)
 		message.put("activeSetId", manager.activeSet?.id)
+		message.put("steamVRSupported", server.getVRBridge { it is ISteamVRBridge } != null)
 
 		val liveTrackers = server.allTrackers.associateBy { it.name }
 		val sets = message.putArray("sets")
@@ -85,6 +91,7 @@ class TrackerSetsWebsocketHandler(
 			val setNode = sets.addObject()
 			setNode.put("id", set.id)
 			setNode.put("name", set.name)
+			setNode.put("hiddenFromSteamVR", set.hiddenFromSteamVR)
 			val trackers = setNode.putArray("trackers")
 			set.trackers
 				.map { (name, entry) ->

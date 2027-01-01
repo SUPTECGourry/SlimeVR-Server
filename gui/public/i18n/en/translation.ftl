@@ -1442,6 +1442,14 @@ tracker_sets-set-in_use = In use
 # $name (String) - Name of the tracker set
 tracker_sets-swapped = Switched to { $name }. Put its trackers on, then do a full reset.
 tracker_sets-swapped-dismiss = Dismiss
+tracker_sets-steamvr-hide = Hide from SteamVR
+tracker_sets-steamvr-show = Show in SteamVR
+# $name (String) - Name of the tracker set
+tracker_sets-steamvr-hide-label = Hide { $name } from SteamVR
+# $name (String) - Name of the tracker set
+tracker_sets-steamvr-show-label = Show { $name } in SteamVR
+# $name (String) - Name of the tracker set
+tracker_sets-steamvr-hidden = { $name } is hidden from SteamVR. SteamVR sees its trackers as turned off, even while they charge.
 # $letter (String) - Letter of the alphabet, starting at A
 tracker_sets-default_name = Set { $letter }
 tracker_sets-name = Name
