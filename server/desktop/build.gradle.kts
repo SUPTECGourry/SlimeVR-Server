@@ -66,6 +66,15 @@ dependencies {
 		exclude(group = "com.fazecast", module = "android")
 	}
 	implementation("org.hid4java:hid4java:0.8.0")
+
+	testImplementation(kotlin("test"))
+	testImplementation(platform("org.junit:junit-bom:6.0.2"))
+	testImplementation("org.junit.jupiter:junit-jupiter")
+	testImplementation("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+	useJUnitPlatform()
 }
 
 tasks.shadowJar {

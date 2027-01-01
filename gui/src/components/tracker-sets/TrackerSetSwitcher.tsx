@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/commons/Button';
 import { CheckIcon } from '@/components/commons/icon/CheckIcon';
 import { CrossIcon } from '@/components/commons/icon/CrossIcon';
+import { EyeIcon } from '@/components/commons/icon/EyeIcon';
 import { GearIcon } from '@/components/commons/icon/GearIcon';
 import { Typography } from '@/components/commons/Typography';
 import { TrackerBattery } from '@/components/tracker/TrackerBattery';
@@ -44,7 +45,7 @@ function TrackerSetButton({
       onClick={onClick}
       className={classNames(
         'flex flex-col gap-1 px-3 py-2 rounded-lg border-2 text-left',
-        'flex-grow basis-36 min-w-0 max-w-xs focus:ring-4',
+        'flex-grow min-w-0 focus:ring-4',
         active
           ? 'bg-accent-background-40 border-accent-background-20'
           : 'bg-background-60 border-transparent hover:bg-background-50'
@@ -84,6 +85,46 @@ function TrackerSetButton({
   );
 }
 
+function SteamVRToggle({
+  set,
+  onToggle,
+}: {
+  set: TrackerSet;
+  onToggle: () => void;
+}) {
+  const { l10n } = useLocalization();
+  const id = set.hiddenFromSteamVR
+    ? 'tracker_sets-steamvr-show'
+    : 'tracker_sets-steamvr-hide';
+
+  return (
+    <button
+      type="button"
+      aria-label={l10n.getString(`${id}-label`, { name: set.name })}
+      onClick={onToggle}
+      className="flex gap-2 items-center justify-center px-3 py-1 rounded-lg bg-background-60 hover:bg-background-50 text-background-10 focus:ring-4"
+    >
+      <EyeIcon width={16} closed={set.hiddenFromSteamVR} />
+      <Typography id={id} whitespace="whitespace-nowrap" />
+    </button>
+  );
+}
+
+function HiddenHint({ set }: { set: TrackerSet | undefined }) {
+  return (
+    <div role="status">
+      {set?.hiddenFromSteamVR && (
+        <div className="bg-background-60 rounded-md px-3 py-2">
+          <Typography
+            id="tracker_sets-steamvr-hidden"
+            vars={{ name: set.name }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SwappedHint({ sets }: { sets: TrackerSet[] }) {
   const { l10n } = useLocalization();
   const [swappedSetId, setSwappedSetId] = useAtom(swappedSetIdAtom);
@@ -114,7 +155,7 @@ function SwappedHint({ sets }: { sets: TrackerSet[] }) {
 
 export function TrackerSetSwitcher({ className }: { className?: string }) {
   const { l10n } = useLocalization();
-  const { state, activateSet } = useTrackerSets();
+  const { state, activateSet, setHiddenFromSteamVR } = useTrackerSets();
   const statuses = useAtomValue(trackerSetsStatusAtom);
   const [createOpen, setCreateOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
@@ -145,13 +186,25 @@ export function TrackerSetSwitcher({ className }: { className?: string }) {
           </div>
         )}
         {state.sets.map((set) => (
-          <TrackerSetButton
+          <div
             key={set.id}
-            set={set}
-            status={statuses.get(set.id)}
-            active={set.id === state.activeSetId}
-            onClick={() => activateSet(set.id)}
-          />
+            className="flex flex-col gap-1 flex-grow basis-44 min-w-0 max-w-xs"
+          >
+            <TrackerSetButton
+              set={set}
+              status={statuses.get(set.id)}
+              active={set.id === state.activeSetId}
+              onClick={() => activateSet(set.id)}
+            />
+            {state.steamVRSupported && (
+              <SteamVRToggle
+                set={set}
+                onToggle={() =>
+                  setHiddenFromSteamVR(set.id, !set.hiddenFromSteamVR)
+                }
+              />
+            )}
+          </div>
         ))}
         <div className="flex gap-2 items-center">
           <Button
@@ -172,6 +225,11 @@ export function TrackerSetSwitcher({ className }: { className?: string }) {
           )}
         </div>
       </div>
+      {state.steamVRSupported && (
+        <HiddenHint
+          set={state.sets.find(({ id }) => id === state.activeSetId)}
+        />
+      )}
       <SwappedHint sets={state.sets} />
     </section>
   );

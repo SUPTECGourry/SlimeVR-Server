@@ -46,6 +46,16 @@ abstract class ProtobufBridge(@JvmField protected val bridgeName: String) : ISte
 	@BridgeThread
 	protected abstract fun sendMessageReal(message: ProtobufMessage?): Boolean
 
+	@VRServerThread
+	private var sharedTrackersHidden = false
+
+	/**
+	 * Whether the remote side should see all shared trackers as turned off. They
+	 * stay in [sharedTrackers], so that the share settings aren't affected.
+	 */
+	@VRServerThread
+	protected open fun shouldHideSharedTrackers(): Boolean = false
+
 	protected var remoteProtocolVersion: Int = 0
 
 	@BridgeThread
@@ -90,6 +100,8 @@ abstract class ProtobufBridge(@JvmField protected val bridgeName: String) : ISte
 
 	@VRServerThread
 	override fun dataWrite() {
+		updateSharedTrackersHidden()
+		if (sharedTrackersHidden) return
 		if (!hadNewData) {
 			// Don't write anything if no message were received, we
 			// always process at the
@@ -271,15 +283,46 @@ abstract class ProtobufBridge(@JvmField protected val bridgeName: String) : ISte
 
 	@VRServerThread
 	protected fun reconnected() {
-		for (tracker in sharedTrackers) {
-			val builder = TrackerAdded
-				.newBuilder()
-				.setTrackerId(tracker.id)
-				.setTrackerName(tracker.name)
-				.setTrackerSerial(tracker.name)
-				.setTrackerRole(tracker.trackerPosition!!.trackerRole!!.id)
-			sendMessage(ProtobufMessage.newBuilder().setTrackerAdded(builder).build())
+		// They get added once they aren't hidden anymore
+		if (sharedTrackersHidden) return
+		sharedTrackers.forEach(::sendTrackerAdded)
+	}
+
+	@VRServerThread
+	private fun updateSharedTrackersHidden() {
+		val hidden = shouldHideSharedTrackers()
+		if (hidden == sharedTrackersHidden) return
+		sharedTrackersHidden = hidden
+
+		if (hidden) {
+			// Messages wait here until the remote side connects, and it would show
+			// the trackers if it got these
+			outputQueue.removeIf { it.hasTrackerAdded() || it.hasPosition() }
+			sharedTrackers.forEach(::sendTrackerDisconnected)
+		} else {
+			// The remote side doesn't know them if it connected while they were hidden
+			sharedTrackers.forEach(::sendTrackerAdded)
 		}
+	}
+
+	@VRServerThread
+	private fun sendTrackerAdded(tracker: Tracker) {
+		val builder = TrackerAdded
+			.newBuilder()
+			.setTrackerId(tracker.id)
+			.setTrackerName(tracker.name)
+			.setTrackerSerial(tracker.name)
+			.setTrackerRole(tracker.trackerPosition!!.trackerRole!!.id)
+		sendMessage(ProtobufMessage.newBuilder().setTrackerAdded(builder).build())
+	}
+
+	@VRServerThread
+	private fun sendTrackerDisconnected(tracker: Tracker) {
+		val statusBuilder = ProtobufMessages.TrackerStatus
+			.newBuilder()
+			.setTrackerId(tracker.id)
+			.setStatus(ProtobufMessages.TrackerStatus.Status.DISCONNECTED)
+		sendMessage(ProtobufMessage.newBuilder().setTrackerStatus(statusBuilder).build())
 	}
 
 	@VRServerThread
@@ -293,15 +336,10 @@ abstract class ProtobufBridge(@JvmField protected val bridgeName: String) : ISte
 
 	@VRServerThread
 	override fun addSharedTracker(tracker: Tracker?) {
+		updateSharedTrackersHidden()
 		if (sharedTrackers.contains(tracker) || tracker == null) return
 		sharedTrackers.add(tracker)
-		val builder = TrackerAdded
-			.newBuilder()
-			.setTrackerId(tracker.id)
-			.setTrackerName(tracker.name)
-			.setTrackerSerial(tracker.name)
-			.setTrackerRole(tracker.trackerPosition!!.trackerRole!!.id)
-		sendMessage(ProtobufMessage.newBuilder().setTrackerAdded(builder).build())
+		if (!sharedTrackersHidden) sendTrackerAdded(tracker)
 	}
 
 	@VRServerThread
@@ -310,11 +348,7 @@ abstract class ProtobufBridge(@JvmField protected val bridgeName: String) : ISte
 		sharedTrackers.remove(tracker)
 
 		// Set the tracker's status as disconnected
-		val statusBuilder = ProtobufMessages.TrackerStatus
-			.newBuilder()
-			.setTrackerId(tracker!!.id)
-		statusBuilder.setStatus(ProtobufMessages.TrackerStatus.Status.DISCONNECTED)
-		sendMessage(ProtobufMessage.newBuilder().setTrackerStatus(statusBuilder).build())
+		sendTrackerDisconnected(tracker!!)
 	}
 
 	companion object {
